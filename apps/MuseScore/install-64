@@ -1,6 +1,6 @@
 #!/bin/bash
 
-version=4.7.7.261109195
+version=4.7.8.261202124
 
 if package_installed musescore ;then
   status "First removing musescore package with APT..."
