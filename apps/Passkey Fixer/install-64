@@ -1,0 +1,190 @@
+#!/bin/bash
+
+# Passkey Fixer installs passless (https://github.com/pando85/passless), a software FIDO2
+# authenticator. It shows up as a USB security key, so Chromium and Firefox can create and use
+# passkeys without a browser extension. Each use is approved through a desktop notification.
+
+version=0.28.0
+# Minimum Rust for this passless version (set by its soft-fido2 dependency). Check on every bump.
+rust_min=1.91.0
+
+build_dir="$HOME/passkey-fixer-build"
+
+# passless asks Accept/Deny through desktop notifications. Raspberry Pi OS ships no notification
+# server, so add xfce4-notifyd (it draws real Accept/Deny buttons) unless one already exists.
+notification_server_present() {
+  # running right now on the session bus
+  busctl --user status org.freedesktop.Notifications &>/dev/null && return 0
+  # startable on demand by the session bus (system-wide or ~/.local/share/dbus-1/services)
+  busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ListActivatableNames 2>/dev/null | grep -q '"org.freedesktop.Notifications"' && return 0
+  # no session bus (installing over SSH, for example): look at the installed service files
+  grep -qs '^Name=org.freedesktop.Notifications$' /usr/share/dbus-1/services/*.service && return 0
+  return 1
+}
+
+packages=(git build-essential pkg-config libudev-dev zlib1g-dev curl gnupg pinentry-gnome3 gnome-keyring libsecret-tools)
+if notification_server_present; then
+  status "A desktop notification server is already present, not installing xfce4-notifyd"
+else
+  status "No desktop notification server found, adding xfce4-notifyd"
+  packages+=(xfce4-notifyd)
+fi
+
+status "Checking Rust compiler for compatibility"
+# Like other Rust apps on Pi-Apps: use the distro's Rust when it is new enough.
+if package_is_new_enough rustc "$rust_min"; then
+  echo "Rust compiler in the package repositories is new enough, installing it from there"
+  packages+=(cargo rustc)
+  use_rustup=0
+else
+  echo "Rust compiler in the package repositories is older than $rust_min, a temporary rustup toolchain will be used"
+  use_rustup=1
+fi
+install_packages "${packages[@]}" || exit 1
+
+rm -rf "$build_dir"
+mkdir -p "$build_dir" || error "Failed to create $build_dir!"
+cd "$build_dir" || error "Failed to enter $build_dir!"
+
+if [ "$use_rustup" = 1 ]; then
+  # Kept inside the build folder and deleted afterwards, so the user's home and PATH are untouched.
+  export RUSTUP_HOME="$build_dir/rustup" CARGO_HOME="$build_dir/cargo"
+  status "Installing a temporary Rust toolchain"
+  wget -O "$build_dir/rustup-init.sh" https://sh.rustup.rs || error "Failed to download rustup!"
+  sh "$build_dir/rustup-init.sh" -y --profile minimal --no-modify-path --default-toolchain stable || error "Failed to install the Rust toolchain!"
+  export PATH="$CARGO_HOME/bin:$PATH"
+fi
+
+git_clone -b "v$version" --depth=1 https://github.com/pando85/passless || exit 1
+cd passless || error "Failed to enter the passless folder!"
+
+status "Compiling passless, this will take a while"
+# Upstream's release profile uses fat LTO with one codegen unit: too slow and memory-hungry for a Pi.
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  cargo build --release --locked --bin passless --bin passless-git-sync -j"$(nproc)" || error "Failed to compile passless!"
+
+status "Installing passless to /usr/local/bin"
+# passless-git-sync must sit next to passless: passless looks for it there.
+sudo install -m755 target/release/passless target/release/passless-git-sync -t /usr/local/bin/ || error "Failed to install passless!"
+
+cd "$HOME" || error "Failed to return to $HOME!"
+rm -rf "$build_dir"
+
+status "Installing the passkey store setup script"
+# Runs once per user. Mirrors how Chromium protects its own data: a random secret (here, the
+# passphrase of a dedicated GPG key) lives in the login keyring, so nothing is ever typed.
+sudo tee /usr/local/bin/passkey-fixer-setup >/dev/null <<'EOF' || error "Failed to create /usr/local/bin/passkey-fixer-setup!"
+#!/bin/bash
+# Passkey Fixer: one-time, per-user setup of the passless passkey store.
+# Safe to run repeatedly: it does nothing once the store exists.
+set -euo pipefail
+
+store="$HOME/.password-store"
+key_email="passless@localhost"
+
+# Already set up, by us or by the user's own pass store (which then keeps its own key).
+[ -f "$store/.gpg-id" ] && exit 0
+
+# The login keyring must be reachable and unlocked. When it is not yet (early in boot), fail so
+# that the passless service retries a little later.
+if ! busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/aliases/default \
+    org.freedesktop.Secret.Collection Locked 2>/dev/null | grep -qx 'b false'; then
+  echo "passkey-fixer-setup: the login keyring is not available or still locked" >&2
+  exit 1
+fi
+
+# awk reads all input (no early exit), so gpg never gets SIGPIPE under pipefail.
+fpr() { gpg --with-colons --list-keys "$key_email" 2>/dev/null | awk -F: '/^fpr/ && !f {print $10; f=1}'; }
+
+new_key=0
+if [ -z "$(fpr)" ]; then
+  # 256-bit random passphrase; it exists only in memory and in the keyring.
+  pw=$(head -c 32 /dev/urandom | base64 -w0)
+  printf '%s' "$pw" | gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 0 \
+    --quick-gen-key "passless <$key_email>" future-default default never
+
+  # pinentry looks up schema org.gnupg.Passphrase, keygrip "n/<keygrip>" before it prompts.
+  # The keygrip is the encryption subkey's, the key gpg-agent unlocks to decrypt.
+  grip=$(gpg --with-colons --with-keygrip --list-keys "$key_email" |
+    awk -F: '/^sub/{s=1} s && /^grp/ && !f {print $10; f=1}')
+  printf '%s' "$pw" | secret-tool store --label="GnuPG: n/$grip" \
+    xdg:schema org.gnupg.Passphrase stored-by "GnuPG Pinentry" keygrip "n/$grip"
+  unset pw
+  new_key=1
+fi
+
+mkdir -p "$store"
+chmod 700 "$store"
+fpr > "$store/.gpg-id"
+[ -d "$store/.git" ] || git -C "$store" init --quiet
+
+if [ "$new_key" = 1 ]; then
+  # Make sure decryption works with no prompt, with gpg-agent's own cache flushed.
+  gpg-connect-agent reloadagent /bye >/dev/null
+  out=$(echo passkey-fixer-ok | gpg --quiet --encrypt --recipient "$key_email" | timeout 30 gpg --quiet --decrypt)
+  [ "$out" = passkey-fixer-ok ] || { echo "passkey-fixer-setup: silent decryption check failed" >&2; exit 1; }
+fi
+echo "passkey-fixer-setup: passkey store ready at $store"
+EOF
+sudo chmod 755 /usr/local/bin/passkey-fixer-setup || error "Failed to make passkey-fixer-setup executable!"
+
+# Keyring lookups only work through a pinentry built with libsecret.
+pinentry_bin="$(readlink -f /usr/bin/pinentry)"
+if ! ldd "$pinentry_bin" 2>/dev/null | grep -q libsecret; then
+  warning "Your default pinentry ($pinentry_bin) cannot read the login keyring. To avoid passphrase prompts, run: sudo update-alternatives --set pinentry /usr/bin/pinentry-gnome3"
+fi
+
+status "Setting up device access"
+# /dev/uhid: lets the logged-in desktop user create the virtual security key (upstream uses a
+# 'fido' group instead, which needs a re-login). hidraw: lets browsers open FIDO security keys;
+# systemd releases before 257 tag them as security tokens but never grant the user access.
+echo '# Passkey Fixer (passless): virtual and real FIDO security keys for the desktop user
+KERNEL=="uhid", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ENV{ID_SECURITY_TOKEN}=="1", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-passkey-fixer.rules >/dev/null || error "Failed to create the udev rule!"
+echo uhid | sudo tee /etc/modules-load.d/passkey-fixer.conf >/dev/null || error "Failed to configure the uhid module to load on boot!"
+sudo modprobe uhid || error "Failed to load the uhid kernel module!"
+sudo udevadm control --reload-rules
+sudo udevadm trigger --name-match=uhid
+sudo udevadm trigger --subsystem-match=hidraw
+
+status "Installing the passless user service for all users"
+# A systemd user service: one passless per logged-in user, each with its own passkey store,
+# created on first start by passkey-fixer-setup.
+# ConditionUser skips system accounts that get a user manager too (root, the lightdm greeter).
+# The start limit stops endless retries for users who can never run it (e.g. SSH-only logins
+# with no access to /dev/uhid) while leaving several minutes for the keyring to unlock at login.
+sudo mkdir -p /usr/local/lib/systemd/user || error "Failed to create /usr/local/lib/systemd/user!"
+echo '[Unit]
+Description=Passless FIDO2 software authenticator (Passkey Fixer)
+Documentation=https://github.com/pando85/passless
+ConditionUser=!@system
+StartLimitIntervalSec=10min
+StartLimitBurst=30
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/bin/passkey-fixer-setup
+ExecStart=/usr/local/bin/passless
+Restart=on-failure
+RestartSec=10s
+LimitMEMLOCK=2M
+
+[Install]
+WantedBy=default.target' | sudo tee /usr/local/lib/systemd/user/passless.service >/dev/null || error "Failed to create the passless service!"
+
+# Enable for every user (works without a running user session, e.g. over SSH or in a chroot).
+sudo systemctl --global enable passless.service || error "Failed to enable the passless service for all users!"
+
+if [ -f "$HOME/.config/systemd/user/passless.service" ]; then
+  warning "$HOME/.config/systemd/user/passless.service exists and overrides the service installed by Passkey Fixer. Remove it unless you made it on purpose."
+fi
+
+if systemctl --user daemon-reload &>/dev/null; then
+  status "Creating your passkey store"
+  /usr/local/bin/passkey-fixer-setup || warning "Passkey store setup did not finish now; the passless service will retry it automatically."
+  systemctl --user restart passless.service || warning "Failed to start passless now; it will start at your next login."
+else
+  status "No desktop session found: passkey stores will be created and passless started when each user logs in."
+fi
+
+status_green "Passkey Fixer is installed. When a website offers a passkey or security key, choose the security key option in your browser, then click Accept on the notification that appears."

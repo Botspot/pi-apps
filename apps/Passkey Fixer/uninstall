@@ -1,0 +1,28 @@
+#!/bin/bash
+
+status "Stopping passless for all users"
+sudo systemctl --global disable passless.service &>/dev/null
+systemctl --user stop passless.service &>/dev/null
+# Instances of other logged-in users. SIGTERM is a clean exit, so Restart=on-failure does not revive them.
+sudo pkill -x passless
+# Left by early drafts of this app, which enabled the service for one user only.
+rm -f "$HOME/.config/systemd/user/default.target.wants/passless.service"
+
+status "Removing passless and its system configuration"
+sudo rm -f /usr/local/bin/passless /usr/local/bin/passless-git-sync /usr/local/bin/passkey-fixer-setup \
+  /usr/local/lib/systemd/user/passless.service \
+  /etc/udev/rules.d/70-passkey-fixer.rules /etc/modules-load.d/passkey-fixer.conf
+sudo udevadm control --reload-rules
+systemctl --user daemon-reload &>/dev/null
+
+#Allow packages required by this app to be uninstalled
+purge_packages || exit 1
+
+# If xfce4-notifyd was removed, stop the copy still running in this session.
+if ! package_installed xfce4-notifyd; then
+  pkill -x xfce4-notifyd
+fi
+
+# Passkeys are user data: never delete them here, for any user.
+status "Passkeys were kept in each user's ~/.password-store (GPG key 'passless@localhost', its passphrase in that user's login keyring). Reinstalling Passkey Fixer will use them again."
+true
