@@ -1,7 +1,7 @@
 #!/bin/bash
 
 version=v22.24.0
-version2=v0.41.0
+version2=v0.42.0
 
 #Checking if using armv6
 if [ ! -z "$(cat /proc/cpuinfo | grep ARMv6)" ];then
