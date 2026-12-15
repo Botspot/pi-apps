@@ -16,5 +16,18 @@ case "$arch" in
   *) error "arch variable is not set, cannot continue" ;;
 esac
 
-wine ~/wacup.exe || error "Wine failed to run wacup.exe!"
-rm -f ~/wacup.exe ~/Desktop/WACUP.lnk
+wine ~/wacup.exe || true #it seems wine is killed after installation completes
+
+#check that it installed, since we can't use exit code
+if [ -z "$WINEPREFIX" ];then
+  WINEPREFIX="$HOME/.wine"
+fi
+
+#Both arches install to "Program Files": 64-bit uses the x64 installer, and 32-bit uses a win32 prefix (Wine (x86) forces WINEARCH=win32) which has no "Program Files (x86)"
+if [ -f "$WINEPREFIX/drive_c/Program Files/WACUP/wacup.exe" ];then
+  status_green "$WINEPREFIX/drive_c/Program Files/WACUP/wacup.exe does exist, so installation is a success"
+else
+  error "It seems like WACUP failed to install! ($WINEPREFIX/drive_c/Program Files/WACUP/wacup.exe does not exist)"
+fi
+
+rm -f ~/Desktop/WACUP*.desktop
