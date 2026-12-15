@@ -1,5 +1,7 @@
 #!/bin/bash
 
+version="WACUP_Preview_v1_99_59_25734"
+
 case "$arch" in
   "64") "${DIRECTORY}/manage" install-if-not-installed 'Wine (x64)' || error "Exiting now, as Wine failed to install." ;;
   "32") "${DIRECTORY}/manage" install-if-not-installed 'Wine (x86)' || error "Exiting now, as Wine failed to install." ;;
@@ -9,8 +11,8 @@ esac
 rm -f ~/wacup.exe
 
 case "$arch" in
-  "64") wget https://getwacup.com/preview_x64/WACUP_Preview_v1_99_47_23960_x64.exe -O wacup.exe || error "Failed to download WACUP!" ;;
-  "32") wget https://getwacup.com/preview/WACUP_Preview_v1_99_47_23960_x86.exe -O wacup.exe || error "Failed to download WACUP!" ;;
+  "64") wget https://getwacup.com/preview_x64/${version}_x64.exe -O wacup.exe || error "Failed to download WACUP!" ;;
+  "32") wget https://getwacup.com/preview/${version}_x86.exe -O wacup.exe || error "Failed to download WACUP!" ;;
   *) error "arch variable is not set, cannot continue" ;;
 esac
 
