@@ -1,6 +1,6 @@
 #!/bin/bash
 
-version="$(wget -qO- --header="User-Agent: This download is a result of the Pi-Apps store. Please stop blocking us. Please contact us if you have any questions. https://github.com/Botspot/pi-apps/issues/new/choose" https://downloads.winlink.org/VARA%20Products/ | sed 's/<br>/\n/g' | grep 4.9.0 | sed 's/">.*//g ; s/.*="\///g')"
+version="$(wget -qO- --header="User-Agent: This download is a result of the Pi-Apps store. Please stop blocking us. Please contact us if you have any questions. https://github.com/Botspot/pi-apps/issues/new/choose" https://downloads.winlink.org/VARA%20Products/ | sed 's/<br>/\n/g' | grep -F 'VARA%20HF%20' | sed 's/">.*//g ; s/.*="\///g')"
 all_url="https://downloads.winlink.org/$version"
 
 # custom validate url function
