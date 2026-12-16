@@ -1,0 +1,69 @@
+#!/bin/bash
+
+# Talk2PC Desktop — receive phone voice / keyboard input on the Raspberry Pi.
+#
+# The upstream release is a plain .deb. Download it to Pi-Apps' cache directory
+# (on Trixie and newer /tmp is a RAM-backed filesystem that a 40 MB package can
+# fill up), verify its SHA-256, and hand the local file to install_packages,
+# which performs the sudo install and records the dependency on Pi-Apps' dummy
+# package.
+#
+# Only install-64 is provided: the app ships arm64 binaries exclusively and
+# Pi-Apps hides it on 32-bit systems automatically.
+
+# Debian package version (upstream release plus build number, e.g. 1.1.5-23).
+# The auto-updater rewrites this line and deb_sha256 when a new release lands.
+version=1.1.5-23
+deb_name="talk2pcdesktop_${version}_arm64.deb"
+deb_url="https://github.com/panjianghao/talk2pc-desktop-releases/releases/download/v${version%%-*}/${deb_name}"
+deb_sha256="047398dbefc0ac8dc2d6a7709e7ef09c6760c3420e436a268ad8e81608fe0434"
+work_dir="/var/cache/pi-apps/talk2pc-desktop"
+deb_path="${work_dir}/${deb_name}"
+
+rm -rf "$work_dir"
+mkdir -p "$work_dir" || error "Failed to create ${work_dir}."
+
+status "Downloading Talk2PC Desktop ${version}..."
+
+rm -f "$deb_path"
+for attempt in 1 2 3; do
+  wget -qO "$deb_path" "$deb_url" && break
+  rm -f "$deb_path"
+  warning "Download failed. (Attempt ${attempt} of 3)"
+done
+
+if [ ! -f "$deb_path" ]; then
+  error "Failed to download ${deb_name} from GitHub Releases."
+fi
+
+status "Verifying SHA-256..."
+echo "${deb_sha256}  ${deb_path}" | sha256sum -c - || error "SHA-256 mismatch — the download is corrupt or has been tampered with."
+
+# Debian trixie renamed libgdk-pixbuf2.0-0 to libgdk-pixbuf-2.0-0 and provides
+# no compatibility alias, so the published .deb cannot be installed there
+# ("Depends: libgdk-pixbuf2.0-0 but it is not installable"). Patch the control
+# file with an alternative dependency; on bookworm and older the old name still
+# resolves first. Newer upstream debs already include the alternative, so skip
+# the patch when it is already present.
+#
+# Detect by asking whether apt has a real package record for the old name, not
+# by matching localized policy text: under LANG=zh_CN apt prints
+# "候选： (无)" and a text match silently skips the patch on the exact release
+# it exists for. `apt-cache show` on a package absent from every source prints
+# nothing and exits 0, so the test is on its output, with LC_ALL pinned.
+if [ -z "$(LC_ALL=C apt-cache show libgdk-pixbuf2.0-0 2>/dev/null)" ] \
+  && ! dpkg-deb -f "$deb_path" Depends | grep -Fq 'libgdk-pixbuf-2.0-0'; then
+  status "libgdk-pixbuf2.0-0 is unavailable on this release; patching the .deb with the new package name..."
+  patch_deb_sed "$deb_path" 's/libgdk-pixbuf2\.0-0\( ([^)]*)\)\?/& | libgdk-pixbuf-2.0-0/' \
+    || error "Failed to patch the dependency in the .deb control file."
+fi
+
+install_packages "$deb_path" || exit 1
+rm -rf "$work_dir"
+
+# The .desktop entry and icons are installed by the package itself; refresh the
+# caches so the launcher shows up immediately on labwc/XFCE panels.
+gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null
+update-desktop-database /usr/share/applications 2>/dev/null
+
+status_green "Talk2PC Desktop installed. Run it from Menu -> Network -> Talk2PC Desktop, or type: talk2pcdesktop"

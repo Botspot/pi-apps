@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# Remove the packages this app pulled in. install_packages recorded
+# talk2pcdesktop as a dependency of Pi-Apps' dummy package, so purge_packages
+# with --autoremove takes it out together with the GTK/AppIndicator libs.
+purge_packages || exit 1
+
+# The app writes its own autostart entry the first time the user enables
+# "launch at startup". dpkg does not know about it, so remove it by hand.
+# $HOME belongs to the user running Pi-Apps, not root.
+rm -f "$HOME/.config/autostart/com.lycheenow.talk2pcdesktop.desktop"
+rm -f "$HOME/.config/autostart/Talk2PC Desktop.desktop"
+
+status_green "Talk2PC Desktop uninstalled. User settings in ~/.local/share/com.lycheenow.talk2pcdesktop were left in place."

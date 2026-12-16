@@ -1,0 +1,19 @@
+Turn your phone into a wireless keyboard, mouse and voice-input remote for your Raspberry Pi.
+
+Your computer's microphone sounds bad, the system input method covers too few languages, and typing is slow. Talk2PC routes input through your phone instead: dictate, handwrite, or enter special characters on the phone, and the text is written straight into the focused window. Phone microphones are usually better and phone keyboards cover more languages and characters, so voice input, handwriting and write-as-you-translate work the way you are used to.
+
+- Dictate, handwrite or type on the phone — the text lands in whichever window has focus
+- Use the phone as a touchpad, or tilt and swipe to move the pointer while standing or walking
+- Copy on the phone, paste on the Pi; the clipboard stays in sync in both directions
+- Send files between the phone and the Pi
+- Drive a presentation pointer with a spotlight overlay while keeping control of the slides
+
+For teachers: photograph student work with the phone, then zoom, annotate and explain it on the projector while controlling the slides. The pointer and spotlight are drawn directly by Talk2PC Desktop.
+
+Works on both Raspberry Pi OS desktops — X11 and the newer Wayland (labwc) session — out of the box, with no extra setup.
+
+To run: Menu -> Network -> Talk2PC Desktop
+To run in a terminal: talk2pcdesktop
+
+NOTE: The free Talk2PC phone app is a separate download from https://talk2pc.lycheenow.com — the Pi side cannot connect without it.
+NOTE: The app keeps running in the tray. If you don't see its icon, check the tray area of your taskbar, or start it from a terminal.
