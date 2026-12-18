@@ -3,7 +3,7 @@ install_packages g++ cmake make ninja-build libsdl2-dev libogg-dev libvorbis-dev
 
 #download
 rm -rf master.zip astromenace-master/
-wget https://github.com/viewizard/astromenace/archive/refs/heads/master.zip || error 'Failed to download zip!'
+wget -O master.zip https://github.com/viewizard/astromenace/archive/refs/heads/master.zip || error 'Failed to download zip!'
 unzip master.zip || error 'Failed to unzip'
 rm -f master.zip
 

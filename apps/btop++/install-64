@@ -5,7 +5,7 @@ install_packages make || exit 1
 
 cd /tmp
 rm -rf btop
-wget https://github.com/aristocratos/btop/releases/download/v${version}/btop-aarch64-unknown-linux-musl.tar.gz || error 'Failed to download "btop-aarch64-unknown-linux-musl.tar.gz"!'
+wget -O btop-aarch64-unknown-linux-musl.tar.gz https://github.com/aristocratos/btop/releases/download/v${version}/btop-aarch64-unknown-linux-musl.tar.gz || error 'Failed to download "btop-aarch64-unknown-linux-musl.tar.gz"!'
 tar -xzf btop-aarch64-unknown-linux-musl.tar.gz || error 'Failed to decompress "btop-aarch64-unknown-linux-musl.tar.gz"!'
 cd btop || error 'Could not enter btop directory'
 sudo make -B install || error 'Failed to install btop with "sudo make install"!'

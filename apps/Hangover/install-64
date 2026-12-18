@@ -62,7 +62,7 @@ fi
 
 mkdir -p /tmp/hangover
 cd /tmp/hangover || error "Could not move to /tmp/hangover folder"
-wget "https://github.com/AndreRH/hangover/releases/download/${version}/${filename}" || error "Failed to download Hangover!"
+wget -O "$filename" "https://github.com/AndreRH/hangover/releases/download/${version}/${filename}" || error "Failed to download Hangover!"
 tar -xf ./"$filename" || error "Failed to extract Hangover!"
 rm -f ./"$filename"
 install_packages ./*.deb || exit 1

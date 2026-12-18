@@ -3,7 +3,7 @@
 rm -rf ~/MissionPlanner-latest &>/dev/null
 mkdir ~/MissionPlanner-latest
 cd ~/MissionPlanner-latest
-wget https://firmware.ardupilot.org/Tools/MissionPlanner/MissionPlanner-latest.zip || error "Failed to download MissionPlanner-latest.zip!"
+wget -O MissionPlanner-latest.zip https://firmware.ardupilot.org/Tools/MissionPlanner/MissionPlanner-latest.zip || error "Failed to download MissionPlanner-latest.zip!"
 unzip MissionPlanner-latest.zip || error "Failed to extract MissionPlanner-latest.zip!"
 rm -f MissionPlanner-latest.zip
 cd

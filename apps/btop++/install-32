@@ -5,7 +5,7 @@ install_packages make || exit 1
 
 cd /tmp
 rm -rf btop
-wget https://github.com/aristocratos/btop/releases/download/v${version}/btop-armv7-unknown-linux-musleabi.tar.gz || error 'Failed to download "btop-armv7-unknown-linux-musleabi.tar.gz"!'
+wget -O btop-armv7-unknown-linux-musleabi.tar.gz https://github.com/aristocratos/btop/releases/download/v${version}/btop-armv7-unknown-linux-musleabi.tar.gz || error 'Failed to download "btop-armv7-unknown-linux-musleabi.tar.gz"!'
 tar -xzf btop-armv7-unknown-linux-musleabi.tar.gz || error 'Failed to decompress "btop-armv7-unknown-linux-musleabi.tar.gz"!'
 cd btop || error 'Could not enter btop directory'
 sudo make -B install || error 'Failed to install btop with "sudo make install"!'

@@ -9,7 +9,7 @@ install_packages conky-all lua5.1 || exit 1
 wget -O ~/.conkyrc https://raw.githubusercontent.com/Botspot/rpi_conky/master/conky_rings/.conkyrc || error "Failed to get .conkyrc!"
 #get fonts to ~/.local/share/fonts
 mkdir -p ~/.local/share/fonts && cd ~/.local/share/fonts || error "Failed to create and enter $HOME/.local/share/fonts folder!"
-wget https://github.com/Botspot/rpi_conky/raw/master/conky_rings/fonts.tar.gz || error "Failed to download the required fonts!"
+wget -O fonts.tar.gz https://github.com/Botspot/rpi_conky/raw/master/conky_rings/fonts.tar.gz || error "Failed to download the required fonts!"
 tar -xvf fonts.tar.gz || error "Failed to extract the required fonts!"
 rm -f fonts.tar.gz || error "Failed to remove fonts archive!"
 #remove unnecessary file extracted from the tar.gz

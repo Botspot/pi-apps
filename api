@@ -3939,7 +3939,20 @@ wget() { #Intercept all wget commands. When possible, uses aria2c.
     #aria2c command not found
     use=wget
   fi
-  
+
+  #Warn developers if no output file was specified. Without -O, wget refuses to overwrite an existing file and saves to "file.1" instead, so a script may then use a stale file.
+  local arg output_specified=0
+  for arg in "$@" ;do
+    case "$arg" in
+      --output-document*|--spider) output_specified=1 ;;
+      --*) true ;;
+      -*O*) output_specified=1 ;; #-O, -qO, -qO-, etc
+    esac
+  done
+  if [ "$output_specified" == 0 ];then
+    warning "wget was run without an output file. Please add -O to this command: wget $(IFS=' '; echo "$*")"
+  fi
+
   local filename="$(echo "$url" | sed 's+/download$++g' | sed 's+.*/++g')"
   if [ "$quiet" == 0 ];then
     if [ -n "$file" ] && [ "$file" != "$(pwd)/$filename" ]; then

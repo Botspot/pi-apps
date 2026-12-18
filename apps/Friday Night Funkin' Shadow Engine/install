@@ -13,7 +13,7 @@ esac
 mkdir -p ~/.ShadowEngine
 cd ~/.ShadowEngine || error "Failed to create Shadow Engine directory"
 
-wget "https://github.com/ShadowEngineTeam/FNF-Shadow-Engine/releases/download/${version}/${filename}" || error "Failed to download Shadow Engine"
+wget -O "$filename" "https://github.com/ShadowEngineTeam/FNF-Shadow-Engine/releases/download/${version}/${filename}" || error "Failed to download Shadow Engine"
 
 tar -xf ./"$filename" || error "Failed to extract Shadow Engine"
 rm -f ./"$filename"

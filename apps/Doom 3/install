@@ -39,7 +39,7 @@ make -j$(nproc) || error "Failed to build dhewm3"
 Download_Demo () {
   cd ~
   rm -f Doom3DemoGameFiles.zip
-  wget https://github.com/techcoder20/RPIDoom3Installer/releases/download/v1.0.0/Doom3DemoGameFiles.zip || error "Failed to download game files"
+  wget -O Doom3DemoGameFiles.zip https://github.com/techcoder20/RPIDoom3Installer/releases/download/v1.0.0/Doom3DemoGameFiles.zip || error "Failed to download game files"
   unzip Doom3DemoGameFiles.zip || error "Failed to extract game files"
   rm -f Doom3DemoGameFiles.zip
   cd /tmp/dhewm3/neo/build || error "Could not move to dhewm3 directory"
