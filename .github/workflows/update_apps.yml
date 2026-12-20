@@ -149,6 +149,10 @@ jobs:
       UPDATED_APPS_bookworm_arm64: ${{ steps.updated.outputs.UPDATED_APPS_bookworm_arm64 || '' }}
       UPDATED_APPS_trixie_arm64: ${{ steps.updated.outputs.UPDATED_APPS_trixie_arm64 || '' }}
     steps:
+      - name: Check CPU Info
+        run: | 
+          lscpu
+          cat /proc/cpuinfo
       # restore GITHUB_WORKSPACE
       - uses: actions/download-artifact@v4
         with:
