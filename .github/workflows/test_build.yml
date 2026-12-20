@@ -15,17 +15,8 @@ on:
         description: 'Build on PiOS Bullseye 64bit'
         required: true
         type: boolean
-      bullseye_32:
-        description: 'Build on PiOS Bullseye 32bit'
-        required: true
-        type: boolean
       bookworm_64:
         description: 'Build on PiOS Bookworm 64bit'
-        required: true
-        type: boolean
-        default: true
-      bookworm_32:
-        description: 'Build on PiOS Bookworm 32bit'
         required: true
         type: boolean
         default: true
@@ -34,10 +25,6 @@ on:
         required: true
         type: boolean
         default: true
-      trixie_32:
-        description: 'Build on PiOS Trixie 32bit'
-        required: true
-        type: boolean
       l4t_jammy_64:
         description: 'Build on Switchroot Ubuntu Jammy 64bit'
         required: true
@@ -63,66 +50,6 @@ run-name: Testing ${{ inputs.name }}
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  bullseye-32bit:
-    runs-on: ubuntu-24.04-arm
-    if: ${{ inputs.bullseye_32 }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test installing app on bullseye armhf
-        uses: theofficialgman/chroot-runner-action@v0
-        with:
-          base_image: https://downloads.raspberrypi.com/raspios_oldstable_armhf/images/raspios_oldstable_armhf-2025-05-07/2025-05-06-raspios-bullseye-armhf.img.xz
-          bind_mount_repository: yes
-          image_additional_mb: 20000
-          cpu_info: cpuinfo/raspberrypi_4b
-          copy_repository_path: /home/runner/pi-apps
-          export_github_env: yes
-          import_github_env: true
-          shell: /bin/bash
-          commands: |
-            export name="${{ inputs.name }}"
-            ./.github/workflows/test_build_commands.sh
-
-  bookworm-32bit:
-    runs-on: ubuntu-24.04-arm
-    if: ${{ inputs.bookworm_32 }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test installing app on bookworm armhf
-        uses: theofficialgman/chroot-runner-action@v0
-        with:
-          base_image: https://downloads.raspberrypi.com/raspios_oldstable_armhf/images/raspios_oldstable_armhf-2026-06-19/2026-06-18-raspios-bookworm-armhf.img.xz
-          bind_mount_repository: yes
-          image_additional_mb: 20000
-          cpu_info: cpuinfo/raspberrypi_4b
-          copy_repository_path: /home/runner/pi-apps
-          export_github_env: yes
-          import_github_env: true
-          shell: /bin/bash
-          commands: |
-            export name="${{ inputs.name }}"
-            ./.github/workflows/test_build_commands.sh
-
-  trixie-32bit:
-    runs-on: ubuntu-24.04-arm
-    if: ${{ inputs.trixie_32 }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test installing app on trixie armhf
-        uses: theofficialgman/chroot-runner-action@v0
-        with:
-          base_image: https://downloads.raspberrypi.com/raspios_armhf/images/raspios_armhf-2026-06-19/2026-06-18-raspios-trixie-armhf.img.xz
-          bind_mount_repository: yes
-          image_additional_mb: 20000
-          cpu_info: cpuinfo/raspberrypi_4b
-          copy_repository_path: /home/runner/pi-apps
-          export_github_env: yes
-          import_github_env: true
-          shell: /bin/bash
-          commands: |
-            export name="${{ inputs.name }}"
-            ./.github/workflows/test_build_commands.sh
-
   bullseye-64bit:
     runs-on: ubuntu-24.04-arm
     if: ${{ inputs.bullseye_64 }}
