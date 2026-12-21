@@ -1,6 +1,6 @@
 #!/bin/bash
 
-version=hangover-11.16
+version=hangover-12.0-rc3
 
 # https://github.com/raspberrypi/bookworm-feedback/issues/107
 PAGE_SIZE="$(getconf PAGE_SIZE)"
