@@ -1,6 +1,15 @@
 #!/bin/bash
 
 purge_packages || exit 1
+
+#Stop swayidle, which is used instead of screensaver.service on Wayland
+pid="$(cat ~/.screensavers/daemon.pid 2>/dev/null)"
+if [ ! -z "$pid" ] && [ "$(ps -o comm= -p "$pid")" == swayidle ];then
+  echo "Stopping swayidle..."
+  kill "$pid"
+fi
+rm -f ~/.config/autostart/windows-screensavers-daemon.desktop
+
 echo "Removing directories..."
 rm -rf ~/Screensavers ~/.screensavers ~/.local/share/applications/windows-screensavers.desktop
 #Stop existing screensaver.service

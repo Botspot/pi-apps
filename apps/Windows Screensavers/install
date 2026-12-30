@@ -9,8 +9,8 @@ case $arch in
     ;;
 esac
 
-# Get dependencies
-install_packages x11-utils yad xprintidle || exit 1
+# Get dependencies. To measure inactivity, xprintidle is used on X11 and swayidle on Wayland
+install_packages https://github.com/Botspot/yad-py/releases/latest/download/yad-py.deb xprintidle swayidle || exit 1
 rm -rf Screensavers
 git_clone https://github.com/Botspot/Screensavers || error 'Failed to clone repository!'
 
