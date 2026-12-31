@@ -1,0 +1,11 @@
+#!/bin/bash
+
+version=0.24.0
+
+# Slate is a GTK 4 app and needs GTK 4.8 or newer: Raspberry Pi OS Bookworm and newer, Ubuntu Noble 24.04 and newer.
+gtk_version="$(package_latest_version libgtk-4-1)"
+if [ -z "$gtk_version" ] || ! dpkg --compare-versions "$gtk_version" ge 4.8; then
+  error "User error: Slate needs GTK 4.8 or newer (Raspberry Pi OS Bookworm or Ubuntu Noble 24.04 and newer), but this system has ${gtk_version:-no GTK 4}."
+fi
+
+install_packages "https://github.com/jamesccupps/Slate/releases/download/v${version}/slate-linux-arm64.deb" || exit 1

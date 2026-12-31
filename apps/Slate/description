@@ -1,0 +1,15 @@
+Fast, simple text editor that opens files of any size: huge JSON, XML, CSV and log files
+Slate is a Notepad-style text editor that opens an 800 MB file instantly, scrolls it smoothly, and can search, edit, format and save it, also on a Raspberry Pi. Tabs and unsaved changes come back after a restart.
+
+Features:
+- Find and replace with match case, whole word and regular expressions; find in all tabs and in files; show only the lines that match
+- Syntax colors for 52 kinds of files, in light and dark themes that follow the desktop
+- JSON and XML: format, minify and check, a path bar that shows where the cursor is, and a structure panel to jump around a big document
+- Line tools: sort, remove duplicate or blank lines, join lines, change case
+- Two views of a file side by side (View -> Split), multiple cursors, and printing
+
+Slate's package also adds Slate's own signed apt repository, so "sudo apt upgrade" keeps it up to date; uninstalling removes that too.
+
+To run: Menu -> Accessories -> Slate
+To run in a terminal: slate
+To open a file from a terminal: slate notes.txt
