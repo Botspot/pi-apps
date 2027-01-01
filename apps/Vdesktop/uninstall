@@ -1,0 +1,18 @@
+#!/bin/bash
+
+#removing the program of a running system would break it
+[ -z "$(find "/run/user/$(id -u)" -maxdepth 1 -name 'vdesktop-*.state' 2>/dev/null)" ] || error "User error: Please shut down all systems that are running in Vdesktop first."
+
+#Allow packages required by this app to be uninstalled
+purge_packages || exit 1
+
+rm -rf ~/.local/share/vdesktop/app
+rm -f ~/.local/share/icons/hicolor/{64x64,128x128}/apps/vdesktop.png ~/.local/share/applications/vdesktop.desktop
+[ "$(readlink ~/.local/bin/vdesktop)" == ~/.local/share/vdesktop/app/vdesktop ] && rm -f ~/.local/bin/vdesktop
+
+#not if vdesktop has never stored anything
+rmdir ~/.local/share/vdesktop 2>/dev/null
+if [ -d ~/.local/share/vdesktop ];then
+  echo "Be aware that while Vdesktop has been removed, the images it downloaded and your changes to them still remain in $HOME/.local/share/vdesktop. Delete that folder if you want to."
+fi
+true

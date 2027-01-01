@@ -1,0 +1,30 @@
+#!/bin/bash
+
+#everything that vdesktop would otherwise ask to install when it is used for the first time
+install_packages https://github.com/Botspot/yad-py/releases/latest/download/yad-py.deb systemd-container nftables qemu-utils gcc libc6-dev wget xz-utils \
+  xserver-xephyr x11-utils xclip wl-clipboard xauth libcap2-bin || exit 1
+
+#~/.local/share/vdesktop also has the user's downloaded images and change lists, and git_clone removes its target first. So use a folder inside of it
+mkdir -p ~/.local/share/vdesktop ~/.local/bin
+cd ~/.local/share/vdesktop || error "Failed to enter ~/.local/share/vdesktop"
+git_clone --depth=1 https://github.com/Botspot/vdesktop app || error 'Failed to clone repository!'
+
+#let the user type 'vdesktop' in a terminal. Do not replace a file that is not a link
+[ -e ~/.local/bin/vdesktop ] && [ ! -L ~/.local/bin/vdesktop ] || ln -sf ~/.local/share/vdesktop/app/vdesktop ~/.local/bin/vdesktop
+
+#vdesktop keeps these up to date by itself, but only after it was started once
+echo "Creating menu button..."
+for size in 64 128 ;do
+  mkdir -p ~/.local/share/icons/hicolor/${size}x${size}/apps
+  cp -f ~/.local/share/vdesktop/app/icons/logo-${size}.png ~/.local/share/icons/hicolor/${size}x${size}/apps/vdesktop.png
+done
+mkdir -p ~/.local/share/applications
+echo "[Desktop Entry]
+Type=Application
+Name=Vdesktop
+Comment=Boot any Linux image in a window, at native speed
+Exec=\"$HOME/.local/share/vdesktop/app/vdesktop\"
+Icon=vdesktop
+StartupWMClass=vdesktop
+Terminal=false
+Categories=System;Emulator;" > ~/.local/share/applications/vdesktop.desktop || error "Failed to create menu button!"

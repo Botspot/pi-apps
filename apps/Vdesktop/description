@@ -1,0 +1,15 @@
+Boot any Linux image in a window, at native speed
+Vdesktop boots a whole operating system from an image file, SD card, USB drive, or web link, and shows its desktop in a window. It is a container and not a virtual machine, so there is nothing to slow it down. Graphics acceleration, sound, internet, and copy and paste all work.
+This is great for trying out another distro, testing a script on a clean install, or looking at an old SD card without having to reboot.
+
+- More than 30 systems have been tested, including Raspberry Pi OS, Ubuntu, Kali, Manjaro, openSUSE, and Tails.
+- Your image is not modified. All changes are stored separately, so you can go back to the original at any time, or keep several versions of the same system.
+- Installation discs (.iso files) work too, and can install to a virtual drive.
+- Many images on the web can boot without downloading them completely first.
+
+To run: Menu -> System Tools -> Vdesktop
+To run in a terminal: ~/.local/share/vdesktop/app/vdesktop
+To see all options for the terminal: ~/.local/share/vdesktop/app/vdesktop help
+
+NOTE: Windows, Android, and other systems that need their own kernel will not work. To run Windows, use the Botspot Virtual Machine app.
+Systems made for Intel/AMD processors can boot, but they are emulated and much slower.
